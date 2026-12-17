@@ -1,0 +1,25 @@
+diff --git a/core/templates/command_queue_mt.h b/core/templates/command_queue_mt.h
+index 80566ced20..1408dc31ab 100644
+--- a/core/templates/command_queue_mt.h
++++ b/core/templates/command_queue_mt.h
+@@ -190,16 +190,18 @@ class CommandQueueMT {
+ 
+ 			lock.temp_unlock();
+ 			cmd_local->call();
+-			lock.temp_relock();
+ 
+ 			if (unlikely(cmd_local->sync)) {
++				lock.temp_relock();
+ 				sync_head++;
+ 				lock.temp_unlock(); // Give an opportunity to awaiters right away.
+ 				sync_cond_var.notify_all();
+-				lock.temp_relock();
+ 			}
+ 
++			// Dropping the last Resource reference can take ResourceCache::lock.
++			// A loader holding that lock may need this mutex to enqueue a command.
+ 			cmd_local->~CommandBase();
++			lock.temp_relock();
+ 
+ 			flush_read_ptr += size;
+ 		}

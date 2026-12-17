@@ -1,0 +1,41 @@
+name: Queue lock A
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 105
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare synthetic pack and official release binary
+        run: bash mac.sh prepare
+      - name: Run stock baseline
+        run: bash mac.sh baseline
+      - name: Build patched 4.6.3
+        run: bash mac.sh build
+      - name: Test patched release
+        run: bash mac.sh retest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: queue-${{ matrix.arch }}
+          path: |
+            results/
+            bin/fixed
+            bin/*.txt
+          retention-days: 5
+

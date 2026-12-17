@@ -1,0 +1,6 @@
+probe/.godot/
+probe/Q*.png*
+probe/*.uid
+results/
+bin/
+*.pck
