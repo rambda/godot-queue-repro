@@ -1,6 +1,14 @@
 name: Queue lock A
 on:
   workflow_dispatch:
+    inputs:
+      cpu:
+        type: choice
+        options: [both, arm64, x86_64]
+        default: both
+      bounded:
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
@@ -16,21 +24,27 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 105
     env:
+      BOUNDED: ${{ inputs.bounded && '1' || '0' }}
       ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
+        if: inputs.cpu == 'both' || inputs.cpu == matrix.arch
         with:
           persist-credentials: false
       - name: Prepare synthetic pack and official release binary
+        if: inputs.cpu == 'both' || inputs.cpu == matrix.arch
         run: bash mac.sh prepare
       - name: Run stock baseline
+        if: inputs.cpu == 'both' || inputs.cpu == matrix.arch
         run: bash mac.sh baseline
       - name: Build patched 4.6.3
+        if: inputs.cpu == 'both' || inputs.cpu == matrix.arch
         run: bash mac.sh build
       - name: Test patched release
+        if: inputs.cpu == 'both' || inputs.cpu == matrix.arch
         run: bash mac.sh retest
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (inputs.cpu == 'both' || inputs.cpu == matrix.arch)
         with:
           name: queue-${{ matrix.arch }}
           path: |

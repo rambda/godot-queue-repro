@@ -1,5 +1,6 @@
 extends Node
 
+var bounded := OS.get_environment("BOUNDED") == "1"
 var logfile
 var variant: String
 
@@ -61,7 +62,14 @@ func job(idx:int,until:int,mode:String):
 	var names="ABCDEFGH"
 	var tid=OS.get_thread_caller_id()
 	print("QUEUE_WORKER ",idx," ",tid)
+	var last_frame := -1
 	while Time.get_ticks_msec()<until and count<36000:
+		if bounded and count % 3 == 0:
+			var frame := Engine.get_process_frames()
+			if frame == last_frame:
+				OS.delay_usec(500)
+				continue
+			last_frame = frame
 		if idx<4:
 			var file="res://Q"+names[idx*2+count%2]+".png"
 			if ResourceLoader.load_threaded_request(file,"Texture2D",false)!=OK:

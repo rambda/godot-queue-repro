@@ -25,6 +25,6 @@ with (d/(label+".log")).open("w") as log:
             p.wait()
 s=trace.read_text() if trace.exists() else ""
 joins=re.findall(r"join \[(\d), ([1-9]\d*)\]",s)
-if p.returncode or sorted(x for x,y in joins)!=list("01234567") or not re.search(r"done [1-9]",s) or "start "+mode not in s:
+if "frame " not in s or p.returncode or sorted(x for x,y in joins)!=list("01234567") or not re.search(r"done [1-9]",s) or "start "+mode not in s:
     raise RuntimeError((label,p.returncode,s[-300:]))
 print(label,s.splitlines()[-1])
