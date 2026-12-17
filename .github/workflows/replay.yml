@@ -1,0 +1,48 @@
+name: Replay with bounded bursts
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        type: choice
+        options: [macos-15, macos-15-intel]
+      source:
+        description: Optional build run ID for patched binary
+        required: false
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  probe:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 15
+    env:
+      BOUNDED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo "ARCH=$(uname -m)" >> "$GITHUB_ENV"
+          ARCH=$(uname -m) bash mac.sh prepare
+      - if: inputs.source != ''
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          name: queue-${{ env.ARCH }}
+          path: compiled
+      - if: inputs.source != ''
+        run: |
+          cp compiled/bin/fixed bin/fixed
+          chmod +x bin/fixed
+          codesign -v bin/fixed
+          bash mac.sh retest
+      - if: inputs.source == ''
+        run: bash mac.sh baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: traces
+          path: results/
+          retention-days: 5

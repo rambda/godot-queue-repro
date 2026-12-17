@@ -64,7 +64,7 @@ func job(idx:int,until:int,mode:String):
 	print("QUEUE_WORKER ",idx," ",tid)
 	var last_frame := -1
 	while Time.get_ticks_msec()<until and count<36000:
-		if bounded and count % 3 == 0:
+		if bounded and count % 48 == 0:
 			var frame := Engine.get_process_frames()
 			if frame == last_frame:
 				OS.delay_usec(500)
@@ -90,4 +90,3 @@ func job(idx:int,until:int,mode:String):
 func record(label):
 	logfile.store_line("%s,queue,0,%s"%[Time.get_ticks_msec(),label])
 	logfile.flush()
-
