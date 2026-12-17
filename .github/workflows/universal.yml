@@ -1,0 +1,40 @@
+name: Verify universal release template
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  assemble:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50131944745
+          name: queue-x86_64
+          path: intel
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50132765472
+          name: queue-arm64
+          path: arm
+      - run: |
+          chmod +x intel/bin/fixed arm/bin/fixed
+          codesign --verify --verbose=2 intel/bin/fixed
+          codesign --verify --verbose=2 arm/bin/fixed
+          mkdir release
+          cp arm/bin/*.txt release/
+          f=release/godot_macos_release.universal
+          lipo -create intel/bin/fixed arm/bin/fixed -output "$f"
+          lipo -info "$f"
+          codesign --verify --all-architectures --verbose=2 "$f"
+          "$f" --version
+          shasum -a 256 "$f"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universal
+          path: release/
+          retention-days: 5
